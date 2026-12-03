@@ -1,0 +1,14 @@
+{
+  "name": "docket",
+  "version": "0.1.0",
+  "description": "A local project desk: every project under one folder, whose move each task is, and where your Claude Code work goes.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node app/server.mjs",
+    "demo": "node example/demo.mjs",
+    "test": "node --test test/smoke.test.mjs"
+  }
+}

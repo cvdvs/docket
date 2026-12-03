@@ -1,0 +1,18 @@
+{
+  "root": "~/Documents",
+  "data": "../data",
+  "claudeLogs": "~/.claude/projects",
+  "port": 4890,
+  "sealed": ["Private"],
+  "links": [
+    { "name": "Analytics", "port": 3000, "icon": "chart" },
+    { "name": "Docs", "url": "https://example.com" }
+  ],
+  "areas": [
+    { "id": "work", "name": "Work", "color": "pink", "lanes": ["work", "clients"] },
+    { "id": "research", "name": "Research & writing", "color": "blue", "lanes": ["research", "writing"] },
+    { "id": "apps", "name": "Apps & tools", "color": "green", "lanes": ["apps", "tools"] },
+    { "id": "personal", "name": "Personal", "color": "yellow", "lanes": ["personal"] },
+    { "id": "base", "name": "Infrastructure", "color": "lavender", "lanes": ["infrastructure"] }
+  ]
+}

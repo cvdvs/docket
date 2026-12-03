@@ -1,0 +1,11 @@
+# Your own projects, tasks, settings and notes never go into the repository.
+/data/
+/local/
+/memory.md
+/.claude/
+
+# Built or generated
+/mac/build/
+/example/.demo/
+node_modules/
+.DS_Store

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Docket</title>
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Docket">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preload" href="/fonts/sora-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // Light or dark, decided before the first paint so that a dark page never flashes white:
+    // the choice kept in this browser, or else the system's.
+    window.docketMode = function () {
+      var pick = '';
+      try { pick = localStorage.getItem('docket.mode') || ''; } catch (e) { /* no storage: follow the system */ }
+      var dark = pick === 'dark' || (pick !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.mode = dark ? 'dark' : 'light';
+      document.querySelector('meta[name="theme-color"]').content = dark ? '#131313' : '#FFFFFF';
+    };
+    window.docketMode();
+  </script>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="side">
+      <a class="brand" href="#/today" aria-label="Docket">
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="8" width="44" height="14" rx="5" fill="var(--accent)"/><rect x="15" y="25" width="44" height="14" rx="5" fill="currentColor"/><rect x="5" y="42" width="44" height="14" rx="5" fill="currentColor" fill-opacity=".3"/></svg>
+      </a>
+      <nav class="nav" id="nav" aria-label="Views"></nav>
+      <div class="rail-rule"></div>
+      <nav class="nav" id="areas" aria-label="Areas"></nav>
+      <div class="nav side-foot" id="side-foot"></div>
+    </aside>
+
+    <main class="main">
+      <header class="top">
+        <div class="search" id="search">
+          <span class="lens" aria-hidden="true"></span>
+          <input id="q" type="search" placeholder="Search projects, tasks, ideas, files" autocomplete="off" spellcheck="false" aria-label="Search">
+          <div class="scope" id="scope" role="group" aria-label="Search in"></div>
+          <div class="results" id="results" hidden></div>
+        </div>
+        <a class="usage-pill" id="usage-pill" href="#/usage"></a>
+        <button class="icon-btn" id="mini-btn" data-act="mini" hidden></button>
+        <button class="icon-btn accent" data-act="add" data-kind="task" title="Add a task" aria-label="Add a task"></button>
+      </header>
+      <div id="view" class="view"><p class="empty">Loading…</p></div>
+    </main>
+  </div>
+
+  <nav class="dock" id="dock"></nav>
+  <div class="sheet" id="sheet" hidden></div>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
