@@ -825,4 +825,23 @@ server.listen(PORT, HOST, () => {
   if (!exists(BASE)) console.error(`docket: ${BASE_SHOWN} doesn't exist; set "root" in the config file`);
   setTimeout(() => scanFolders().then(scanClaude).catch((e) => console.error('docket scan:', e.message)), 1500);
   setInterval(() => scanFolders().then(scanClaude).catch(() => {}), 20 * 60 * 1000);
+  setInterval(selfCheck, 60 * 1000);
 });
+
+// A self-check. On one Mac, now and then, node's background workers stopped answering: every
+// read that doesn't block (the page's own files, folders, the scans) then waited forever,
+// while the rest still answered, /api/health included. Why is not known, and nothing here
+// can repair it. So once a minute Docket asks for one small read, and when two minutes pass
+// without an answer it ends. Whatever keeps it running (the LaunchAgent) then starts a
+// fresh copy.
+let unanswered = 0;
+function selfCheck() {
+  if (unanswered === 2) {
+    console.error('docket: file reads stopped answering; ending so that a fresh copy can start');
+    // Not process.exit(): on its way out node waits for those same workers, and would wait forever.
+    process.kill(process.pid, 'SIGKILL');
+  }
+  if (unanswered++ > 0) return; // the last check is still waiting
+  const answered = () => { unanswered = 0; };
+  fsp.stat(PUBLIC).then(answered, answered);
+}

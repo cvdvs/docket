@@ -136,6 +136,8 @@ scripts/install-mac.sh
 
 This starts Docket now and at every login (a LaunchAgent named `local.docket`), and installs the `/docket` command. If the folder you watch is in Documents, Desktop or Downloads, macOS may ask once whether `node` may read it. `scripts/install-mac.sh --uninstall` takes it out again and leaves your data alone.
 
+Docket checks itself once a minute. If its file reads stop answering, which has happened now and then on one Mac for a reason not found yet, it ends and the LaunchAgent starts it again. Started by hand with `npm start`, it stops with a line that says so: start it again.
+
 For a window of its own instead of a browser tab, `mac/build.sh` builds a small Docket.app and puts it in Applications. It needs only the Xcode Command Line Tools.
 
 Docket.app also has a mini window: a small panel that floats above your other apps with what is left of your plan, the projects that moved today (each with its Copy for Claude button), your own tasks with their next steps, and what else waits on you. Show or hide it with the button beside the + at the top, or with Window → Mini Window (⇧⌘M). Drag it by its top edge. It remembers where you left it, and comes back at the next launch if it was open. A click in it never takes the keyboard away from the app you're typing in, and a click on a project or a task title brings up the main window on that page. You can close the main window and keep only the mini one.
