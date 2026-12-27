@@ -69,7 +69,8 @@ def main():
     tmp = tempfile.mkdtemp()
     iconset = os.path.join(tmp, 'AppIcon.iconset')
     os.makedirs(iconset)
-    for base in (16, 32, 128, 256, 512):
+    # no 16 or 32 px pictures: macOS puts the gray tile behind them, and shrinks a bigger one itself
+    for base in (128, 256, 512):
         for scale in (1, 2):
             px = base * scale
             big.resize((px, px), Image.LANCZOS).save(os.path.join(iconset, f"icon_{base}x{base}{'@2x' if scale == 2 else ''}.png"))
