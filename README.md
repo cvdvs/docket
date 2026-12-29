@@ -156,9 +156,9 @@ Docket rescans every 20 minutes. It reads your folders and logs and never writes
 
 ## Privacy and safety
 
-- It listens on `127.0.0.1` only, and answers only requests addressed to localhost. Another page open in your browser can't read your files or add tasks through it, whether it belongs to a website or to another app running on your machine.
+- It listens on `127.0.0.1` only, and answers only requests addressed to localhost. Another page open in your browser can't read your files or add tasks through it, whether it belongs to a website or to another app running on your machine. It also refuses any connection that does not come from this computer, so setting `HOST` to listen wider does not open it to your network.
 - Only the root folder is reachable. Folders you list under `sealed` show up by name and stay closed: never opened, previewed, searched, counted or scanned, also when reached through a link or under another letter case of the name. Other links inside the root are followed, so a link to a folder elsewhere makes that folder reachable. A hard link is a second name for the same file, and Docket can't tell the two apart: one that sits outside a sealed folder and names a file inside it opens like any other file.
-- "Open" hands documents and media to their own app and reveals everything else in Finder. It never runs a file.
+- "Open" hands documents and media to their own app and reveals everything else in Finder. It never runs a file, and a shortcut (symlink) is judged by the file it leads to.
 - To count commits, Docket runs `git log` in a project folder that is a git repository, and in the folders directly inside it that are. It tells git to start no other program and to fetch nothing, whatever that folder's own git settings say.
 - Nothing is deleted. A dropped task stays in the file, marked as dropped.
 - There is no login. Docket also accepts requests addressed to a `*.ts.net` name, so you can reach it from your phone over your own Tailscale network. Everyone on that network can then read and change it, so never put it on the public internet.

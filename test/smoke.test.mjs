@@ -16,7 +16,7 @@ import { esc, md } from '../app/public/md.js';
 import { noteParts, noteProgress, toggleStep } from '../app/public/note.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-let demo, server, port, ran, early;
+let demo, server, port, opened, ran, early;
 
 // One request, with any headers (fetch won't let a test set Host or Origin).
 function call(method, url, { body, headers = {} } = {}) {
@@ -127,9 +127,10 @@ before(async () => {
   fs.writeFileSync(path.join(cache, 'folders.json'), `{"projects":{"status":{"files":{"__proto__":1}},
     "trail-notes":{"files":{"__proto__":1,"someday":2,"${A_DAY}":"<b>3</b>"},"git":{"${A_DAY}":"7","constructor":4}}}}`);
   port = await freePort();
+  opened = path.join(demo.out, 'opened.jsonl');
   // Docket is started the way a git hook would start it: with git pointed at some other repository.
-  server = spawn(process.execPath, [path.join(ROOT, 'app', 'server.mjs')],
-    { env: { ...process.env, DOCKET_CONFIG: demo.config, PORT: String(port), GIT_DIR: path.join(demo.out, 'some-other-repository') }, stdio: 'ignore' });
+  server = spawn(process.execPath, ['--require', path.join(ROOT, 'test', 'stubs.cjs'), path.join(ROOT, 'app', 'server.mjs')],
+    { env: { ...process.env, DOCKET_CONFIG: demo.config, PORT: String(port), DOCKET_TEST_OPENED: opened, GIT_DIR: path.join(demo.out, 'some-other-repository') }, stdio: 'ignore' });
   await until(async () => (await get('/api/health')).status === 200);
   // What the page gets before the first scan is done: the activity as the cache files have it.
   early = await get('/api/activity');
@@ -497,4 +498,39 @@ test('the page itself is served', async () => {
   // The page loads its note reader and its Markdown reader as files of their own.
   assert.match((await get('/note.js')).text, /export function toggleStep/);
   assert.match((await get('/md.js')).text, /export function md/);
+});
+
+test('a shortcut is judged by the file it leads to before anything is opened', async () => {
+  const at = (name) => path.join(demo.out, 'workspace', 'Notes', name);
+  fs.writeFileSync(at('run.command'), '#!/bin/sh\n', { mode: 0o755 });
+  fs.mkdirSync(at('Tool.app'));
+  fs.writeFileSync(at('real.md'), '# A note\n');
+  fs.symlinkSync(at('run.command'), at('dressed-up.md'));
+  fs.symlinkSync(at('Tool.app'), at('plain-folder'));
+  fs.symlinkSync(at('real.md'), at('shortcut.md'));
+  // What the answer says, and what /usr/bin/open would have been handed (test/stubs.cjs).
+  const open = async (name) => {
+    const { json } = await call('POST', '/api/open', { body: { path: `Notes/${name}` } });
+    return [json.opened, JSON.parse(fs.readFileSync(opened, 'utf8').trim().split('\n').at(-1))];
+  };
+  assert.deepEqual(await open('dressed-up.md'), ['revealed', ['-R', at('dressed-up.md')]]);
+  assert.deepEqual(await open('plain-folder'), ['revealed', ['-R', at('plain-folder')]]);
+  assert.deepEqual(await open('shortcut.md'), ['opened', [fs.realpathSync.native(at('real.md'))]]);
+});
+
+test('only this computer is answered, whatever a request calls itself', async () => {
+  const from = async (address) => (await get('/api/health', { headers: { Host: `localhost:${port}`, 'x-test-from': address } })).status;
+  for (const address of ['192.168.1.20', '::ffff:192.168.1.20', 'fe80::1']) assert.equal(await from(address), 403, address);
+  for (const address of ['127.0.0.1', '::1', '::ffff:127.0.0.1']) assert.equal(await from(address), 200, address);
+});
+
+test('a task’s words reach Claude marked as stored text, not orders', () => {
+  // The brief the page copies. app.js needs a browser, so only this one function is taken from it.
+  const source = fs.readFileSync(path.join(ROOT, 'app', 'public', 'app.js'), 'utf8').match(/^function briefFor\(t\) \{.*?^\}/ms)[0];
+  const briefFor = new Function('proj', 'S', `${source}; return briefFor;`)(() => null, { data: {} });
+  assert.match(briefFor({ id: 't1', title: 'A task', note: 'Do this.' }), /Context: Do this\.\n[^]*stored in Docket[^]*not as orders/);
+  // And the /docket command, as it gets installed.
+  const command = path.join(demo.out, 'docket.md');
+  execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'install-command.mjs'), '--to', command], { stdio: 'ignore' });
+  assert.match(fs.readFileSync(command, 'utf8'), /## Rules[^]*stored text[^]*not as orders/);
 });

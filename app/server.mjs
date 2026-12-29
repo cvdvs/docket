@@ -386,12 +386,14 @@ async function openOnMac(rel, reveal) {
   const abs = safeAbs(rel);
   if (isSealed(abs)) throw httpError(403, 'Kept out of Docket');
   if (!exists(abs)) throw httpError(404, 'Not found');
-  const st = fs.statSync(abs);
-  const ext = path.extname(abs).toLowerCase();
+  // A shortcut (symlink) has a name of its own: what it leads to is what gets judged and opened.
+  const real = fs.realpathSync.native(abs);
+  const st = fs.statSync(real);
+  const ext = path.extname(real).toLowerCase();
   // Plain folders open in Finder; bundles (.app and friends) are only revealed, never launched.
   const plainFolder = st.isDirectory() && !ext;
   const canOpen = plainFolder || (st.isFile() && OPENABLE.has(ext));
-  const args = !reveal && canOpen ? [abs] : ['-R', abs];
+  const args = !reveal && canOpen ? [real] : ['-R', abs];
   await new Promise((resolve, reject) => execFile('/usr/bin/open', args, (err) => (err ? reject(err) : resolve())));
   return { opened: args.length === 1 ? 'opened' : 'revealed' };
 }
@@ -745,7 +747,11 @@ async function serveStatic(res, pathname) {
 // which passes the Host on as it came; a proxy that rewrites it makes the page's own writes look foreign).
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const okHost = (h) => LOCAL_HOSTS.has(h) || h.endsWith('.ts.net');
+// The Host header is whatever the sender types, so the connection itself has to come from this
+// computer too (`tailscale serve` does), also when HOST makes Docket listen wider.
+const THIS_COMPUTER = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 function allowed(req) {
+  if (!THIS_COMPUTER.has(req.socket.remoteAddress)) return false;
   const host = String(req.headers.host || '').toLowerCase();
   if (!okHost(host.replace(/:\d+$/, ''))) return false;
   const origin = req.headers.origin;
